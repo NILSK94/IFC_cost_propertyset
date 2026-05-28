@@ -1,4 +1,4 @@
-# IFC Cost Calculator Pro
+# IFC Cost Calculator
 
 IFC Cost Calculator Pro is a lightweight browser-based tool for adding cost information to IFC building elements. It allows users to upload an IFC file, inspect its elements, assign unit costs based on quantities, and export an updated IFC file containing cost-related PropertySets.
 
