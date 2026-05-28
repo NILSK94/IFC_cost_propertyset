@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IFC Kostenrechner Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#090c13;--s1:#111520;--s2:#161b27;--card:#1a1f2e;--card2:#1e2435;
+  --b1:#232a3c;--b2:#2d3650;--accent:#4f8ef7;--a2:#7c5af7;--a3:#a78bfa;
+  --green:#34d399;--amber:#fbbf24;--red:#f87171;--cyan:#22d3ee;
+  --txt:#e2e8f0;--m1:#8892a4;--m2:#b0bbc9;--r:10px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
+
+/* ── TOP NAV ── */
+.topbar{display:flex;align-items:center;gap:16px;padding:16px 28px;background:var(--s1);border-bottom:1px solid var(--b1);position:sticky;top:0;z-index:100}
+.logo{font-weight:800;font-size:16px;background:linear-gradient(135deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap}
+.tab-nav{display:flex;gap:4px;flex:1}
+.tab{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--m1);transition:.15s}
+.tab:hover{color:var(--txt);background:var(--card)}
+.tab.active{background:linear-gradient(135deg,rgba(79,142,247,.2),rgba(124,90,247,.15));color:var(--accent);border:1px solid rgba(79,142,247,.25)}
+.file-info{display:none;align-items:center;gap:8px;background:var(--card);border:1px solid var(--b1);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--m1)}
+.file-info .fn{color:var(--txt);font-weight:600}
+.btn-sm{padding:5px 12px;border-radius:7px;font-size:12px;font-weight:600;border:1px solid var(--b2);background:var(--s2);color:var(--m2);cursor:pointer;transition:.15s;font-family:inherit}
+.btn-sm:hover{border-color:var(--accent);color:var(--txt)}
+
+/* ── PAGES ── */
+.page{display:none;padding:24px 28px;min-height:calc(100vh - 57px)}
+.page.active{display:block}
+
+/* ── UPLOAD PAGE ── */
+.upload-center{max-width:640px;margin:60px auto;text-align:center}
+.upload-badge{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:3px 14px;border-radius:999px;margin-bottom:20px}
+.upload-h1{font-size:clamp(28px,4vw,42px);font-weight:800;background:linear-gradient(135deg,#fff 20%,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px}
+.upload-sub{color:var(--m1);font-size:14px;line-height:1.8;margin-bottom:36px}
+.dz{border:2px dashed var(--b2);border-radius:var(--r);padding:56px 24px;cursor:pointer;transition:.25s;position:relative}
+.dz:hover,.dz.over{border-color:var(--accent);background:rgba(79,142,247,.05)}
+.dz input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dz-icon{font-size:48px;margin-bottom:14px}
+.dz h3{font-size:18px;font-weight:600;margin-bottom:6px}
+.dz p{color:var(--m1);font-size:13px}
+
+/* ── VIEWER LAYOUT ── */
+.viewer-layout{display:grid;grid-template-columns:220px 1fr 320px;gap:0;height:calc(100vh - 57px - 48px);overflow:hidden}
+
+/* Left: Type sidebar */
+.type-sidebar{background:var(--s1);border-right:1px solid var(--b1);overflow-y:auto;padding:12px 8px}
+.sidebar-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--m1);padding:4px 8px 8px}
+.type-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;border:none;background:transparent;color:var(--m2);font-size:13px;font-family:inherit;cursor:pointer;transition:.15s;text-align:left}
+.type-btn:hover{background:var(--card);color:var(--txt)}
+.type-btn.active{background:linear-gradient(135deg,rgba(79,142,247,.18),rgba(124,90,247,.12));color:var(--accent);font-weight:600}
+.type-btn .ti{font-size:17px;width:22px;text-align:center}
+.type-btn .tc{flex:1}
+.type-btn .tcount{background:var(--b1);border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;color:var(--m1)}
+.type-btn.active .tcount{background:rgba(79,142,247,.2);color:var(--accent)}
+
+/* Center: Element list */
+.elem-panel{display:flex;flex-direction:column;overflow:hidden;background:var(--s2)}
+.elem-toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--b1);flex-shrink:0}
+.elem-toolbar h3{font-size:13px;font-weight:600;flex:1}
+.search-box{background:var(--card);border:1px solid var(--b1);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--txt);font-family:inherit;width:180px;transition:.2s}
+.search-box:focus{outline:none;border-color:var(--accent)}
+.elem-list{flex:1;overflow-y:auto;padding:0}
+.elem-item{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:0;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;transition:.12s}
+.elem-item:hover{background:rgba(79,142,247,.05)}
+.elem-item.selected-detail{background:rgba(79,142,247,.1)}
+.elem-cb{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.elem-body{padding:0 10px}
+.elem-name{font-size:13px;font-weight:500}
+.elem-meta{font-size:11px;color:var(--m1);margin-top:1px}
+.elem-qty-badge{font-size:11px;color:var(--cyan);background:rgba(34,211,238,.1);border-radius:5px;padding:2px 7px;white-space:nowrap}
+.elem-footer{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--b1);background:var(--s1);flex-shrink:0}
+.sel-count{font-size:12px;color:var(--m1);flex:1}
+.sel-count strong{color:var(--amber)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:.15s}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;box-shadow:0 3px 14px rgba(79,142,247,.3)}
+.btn-secondary{background:var(--card);border:1px solid var(--b2);color:var(--m2)}
+.btn-green{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 3px 14px rgba(16,185,129,.25)}
+
+/* Right: Inspector / Cost */
+.right-panel{background:var(--card);border-left:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden}
+.right-tabs{display:flex;border-bottom:1px solid var(--b1);flex-shrink:0}
+.rtab{flex:1;padding:10px 8px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;color:var(--m1);border:none;background:transparent;transition:.15s;font-family:inherit}
+.rtab.active{color:var(--accent);border-bottom:2px solid var(--accent)}
+.rpanel{flex:1;overflow-y:auto;padding:14px}
+.rpanel.hidden{display:none}
+
+/* Inspector */
+.insp-empty{text-align:center;padding:40px 20px;color:var(--m1);font-size:13px}
+.insp-name{font-size:15px;font-weight:700;margin-bottom:4px}
+.insp-id{font-size:11px;color:var(--m1);font-family:monospace;margin-bottom:14px}
+.pset-block{margin-bottom:14px}
+.pset-title{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--m1);margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--b1)}
+.prop-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:12px}
+.prop-key{color:var(--m1)}
+.prop-val{color:var(--txt);font-weight:500;text-align:right;word-break:break-all}
+
+/* Cost panel */
+.cost-block{margin-bottom:16px}
+.cost-label{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--m1);margin-bottom:6px}
+.cost-sel-list{max-height:160px;overflow-y:auto;border:1px solid var(--b1);border-radius:8px;margin-bottom:10px}
+.csl-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.csl-item:last-child{border-bottom:none}
+.csl-name{font-weight:500}
+.csl-id{color:var(--m1);font-family:monospace;font-size:11px}
+.inp{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--txt);font-family:inherit;margin-bottom:10px;transition:.2s}
+.inp:focus{outline:none;border-color:var(--accent)}
+select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238892a4' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.cost-summary{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:12px;margin-bottom:10px;text-align:center}
+.cs-total{font-size:22px;font-weight:800;color:var(--green)}
+.cs-sub{font-size:11px;color:var(--m1);margin-top:2px}
+
+/* Results page */
+.results-page{max-width:1100px;margin:0 auto}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);padding:16px 18px}
+.stat .sv{font-size:24px;font-weight:800;line-height:1;margin-bottom:4px}
+.stat .sl{font-size:11px;color:var(--m1)}
+.c-b{color:var(--accent)}.c-g{color:var(--green)}.c-a{color:var(--amber)}.c-c{color:var(--cyan)}
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--b1)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{background:var(--s1)}
+thead th{padding:10px 14px;text-align:left;color:var(--m1);font-size:11px;font-weight:600;letter-spacing:.5px;border-bottom:1px solid var(--b1)}
+tbody tr{border-bottom:1px solid rgba(255,255,255,.04);transition:.1s}
+tbody tr:hover{background:rgba(79,142,247,.04)}
+tbody td{padding:9px 14px}
+.chip{display:inline-block;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600}
+.ch-b{background:rgba(79,142,247,.15);color:var(--accent)}
+.ch-g{background:rgba(52,211,153,.12);color:var(--green)}
+.ch-a{background:rgba(251,191,36,.12);color:var(--amber)}
+.td-cost{color:var(--green);font-weight:700;font-size:13px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+
+/* ── Empty states ── */
+.empty{text-align:center;padding:48px 20px;color:var(--m1);font-size:13px}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">🏗 IFC Pro</div>
+  <div class="tab-nav">
+    <button class="tab active" onclick="showPage('upload')" id="tabu">📂 Upload</button>
+    <button class="tab" onclick="showPage('viewer')" id="tabv">🔍 Viewer & Filter</button>
+    <button class="tab" onclick="showPage('results')" id="tabr">📊 Ergebnisse</button>
+  </div>
+  <div class="file-info" id="file-info">
+    <span>📄</span><span class="fn" id="fi-name"></span><span id="fi-size"></span>
+    <button class="btn-sm" onclick="resetAll()">✕ Neu</button>
+  </div>
+</div>
+
+<!-- PAGE 1: UPLOAD -->
+<div class="page active" id="page-upload">
+  <div class="upload-center">
+    <div class="upload-badge">IFC Cost Engine Pro</div>
+    <h1 class="upload-h1">IFC Kostenrechner</h1>
+    <p class="upload-sub">Elemente filtern · Einzeln auswählen · Kosten nach Menge berechnen · IFC herunterladen</p>
+    <div class="dz" id="dz">
+      <input type="file" id="file-in" accept=".ifc"/>
+      <div class="dz-icon">🏗️</div>
+      <h3>IFC-Datei hier ablegen</h3>
+      <p>oder klicken zum Auswählen &nbsp;·&nbsp; <strong>.ifc</strong> Format</p>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2: VIEWER -->
+<div class="page" id="page-viewer">
+  <div class="viewer-layout">
+
+    <!-- LEFT: type sidebar -->
+    <div class="type-sidebar">
+      <div class="sidebar-label">Element-Typen</div>
+      <div id="type-list"></div>
+    </div>
+
+    <!-- CENTER: element list -->
+    <div class="elem-panel">
+      <div class="elem-toolbar">
+        <h3 id="elist-title">Elemente</h3>
+        <button class="btn-sm" onclick="selAll(true)">Alle ✓</button>
+        <button class="btn-sm" onclick="selAll(false)">Keine ✗</button>
+        <input class="search-box" type="text" placeholder="🔍 Name suchen…" id="search-box" oninput="filterList()"/>
+      </div>
+      <div class="elem-list" id="elem-list"></div>
+      <div class="elem-footer">
+        <div class="sel-count" id="sel-count"><strong>0</strong> ausgewählt</div>
+        <button class="btn btn-primary" onclick="addToCalc()">➕ Kostenregel erstellen</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Inspector + Cost -->
+    <div class="right-panel">
+      <div class="right-tabs">
+        <button class="rtab active" id="rt-insp" onclick="switchRTab('insp')">🔎 Eigenschaften</button>
+        <button class="rtab" id="rt-cost" onclick="switchRTab('cost')">💶 Kosten</button>
+      </div>
+
+      <!-- Inspector panel -->
+      <div class="rpanel" id="rp-insp">
+        <div class="insp-empty">Klicke auf ein Element<br>um seine Eigenschaften zu sehen.</div>
+      </div>
+
+      <!-- Cost panel -->
+      <div class="rpanel hidden" id="rp-cost">
+        <div class="cost-block">
+          <div class="cost-label">Ausgewählte Elemente</div>
+          <div class="cost-sel-list" id="cost-sel-list">
+            <div class="csl-item" style="color:var(--m1)">Noch keine Auswahl</div>
+          </div>
+        </div>
+        <div class="cost-block">
+          <div class="cost-label">Kosten / Einheit (€)</div>
+          <input class="inp" type="number" id="cost-val" value="2300" min="0" step="0.01" placeholder="z.B. 2300"/>
+        </div>
+        <div class="cost-block">
+          <div class="cost-label">Mengeneinheit</div>
+          <select class="inp" id="cost-qty">
+            <option value="stueck">Stück (Anzahl)</option>
+            <option value="area">Fläche (m²)</option>
+            <option value="volume">Volumen (m³)</option>
+            <option value="length">Länge (m)</option>
+          </select>
+        </div>
+        <div class="cost-block">
+          <div class="cost-label">Property Set Name</div>
+          <input class="inp" type="text" id="cost-pset" value="Pset_Kosten"/>
+        </div>
+        <div class="cost-summary" id="cost-preview" style="display:none">
+          <div class="cs-total" id="cpv-total">–</div>
+          <div class="cs-sub" id="cpv-sub">Gesamtkosten Vorschau</div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:8px" onclick="previewCost()">🧮 Vorschau berechnen</button>
+        <button class="btn btn-green" style="width:100%;justify-content:center" onclick="commitAndDownload()">⬇️ IFC herunterladen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3: RESULTS -->
+<div class="page" id="page-results">
+  <div class="results-page">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <h2 style="font-size:20px;font-weight:700;flex:1">📊 Berechnungsergebnisse</h2>
+      <button class="btn btn-green" onclick="commitAndDownload()">⬇️ IFC herunterladen</button>
+      <button class="btn btn-secondary" onclick="showPage('viewer')">← Zurück</button>
+    </div>
+    <div class="stats-row" id="stats-row"></div>
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>Typ</th><th>Name</th><th>IFC-ID</th><th>Menge</th><th>Einheit</th><th>Einheitspreis</th><th>Gesamtkosten</th></tr></thead>
+      <tbody id="res-tbody"></tbody>
+    </table></div>
+    <div id="res-empty" class="empty" style="display:none">Noch keine Kostenberechnung. Wähle Elemente im Viewer aus.</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let ifcText='', ifcFile='';
+let entityMap=new Map();      // id→{type,raw}
+let typeIndex=new Map();      // 'IFCWALL'→[id,...]
+let nameIdx=new Map();        // id→string
+let qtyIdx=new Map();         // id→{area,volume,length,count}
+let propIdx=new Map();        // id→[{psetName,props:[{k,v}]}]
+let selectedIds=new Set();    // currently checked element ids
+let detailId=null;
+let resultRows=[];
+let currentType='';
+let modifiedIFC='';
+
+const TYPE_META={
+  IFCWALL:       {icon:'🧱',label:'IfcWall'},
+  IFCWALLSTANDARDCASE:{icon:'🧱',label:'IfcWall (Std)'},
+  IFCSLAB:       {icon:'⬛',label:'IfcSlab'},
+  IFCWINDOW:     {icon:'🪟',label:'IfcWindow'},
+  IFCDOOR:       {icon:'🚪',label:'IfcDoor'},
+  IFCCOLUMN:     {icon:'🏛',label:'IfcColumn'},
+  IFCBEAM:       {icon:'━',label:'IfcBeam'},
+  IFCROOF:       {icon:'🏠',label:'IfcRoof'},
+  IFCSTAIR:      {icon:'🪜',label:'IfcStair'},
+  IFCSTAIRFLIGHT:{icon:'🪜',label:'IfcStairFlight'},
+  IFCRAILING:    {icon:'🔩',label:'IfcRailing'},
+  IFCSPACE:      {icon:'📦',label:'IfcSpace'},
+  IFCFURNISHINGELEMENT:{icon:'🛋',label:'IfcFurnishing'},
+  IFCCURTAINWALL:{icon:'🪟',label:'IfcCurtainWall'},
+  IFCMEMBER:     {icon:'🔧',label:'IfcMember'},
+  IFCPLATE:      {icon:'▪',label:'IfcPlate'},
+  IFCBUILDINGELEMENTPROXY:{icon:'❓',label:'IfcProxy'},
+};
+const QTY_LABEL={stueck:'Stück',area:'m²',volume:'m³',length:'m'};
+
+// ═══════════════════════════════════════════
+// UPLOAD
+// ═══════════════════════════════════════════
+const dz=document.getElementById('dz');
+document.getElementById('file-in').addEventListener('change',e=>{if(e.target.files[0])load(e.target.files[0])});
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+
+function load(f){
+  ifcFile=f.name;
+  document.getElementById('fi-name').textContent=f.name;
+  document.getElementById('fi-size').textContent=(f.size/1024).toFixed(0)+' KB';
+  document.getElementById('file-info').style.display='flex';
+  const r=new FileReader();
+  r.onload=e=>{ifcText=e.target.result;parseAll();showPage('viewer')};
+  r.readAsText(f,'UTF-8');
+}
+
+// ═══════════════════════════════════════════
+// PARSING
+// ═══════════════════════════════════════════
+function splitF(inner){
+  const f=[];let d=0,c='';
+  for(let i=0;i<inner.length;i++){
+    const ch=inner[i];
+    if(ch==='(')d++;else if(ch===')')d--;
+    if(ch===','&&d===0){f.push(c);c=''}else c+=ch;
+  }
+  f.push(c);return f;
+}
+function gf(raw){
+  const op=raw.indexOf('('),cl=raw.lastIndexOf(')');
+  return op<0||cl<0?[]:splitF(raw.substring(op+1,cl));
+}
+function fv(raw,i){const f=gf(raw);return i<f.length?f[i].trim():''}
+function sq(s){return s.replace(/^'|'$/g,'').trim()}
+
+function parseAll(){
+  entityMap.clear();typeIndex.clear();nameIdx.clear();qtyIdx.clear();propIdx.clear();
+  selectedIds.clear();resultRows=[];detailId=null;
+
+  const lines=ifcText.split('\n');
+  let inData=false,buf='';
+  for(const raw of lines){
+    const l=raw.trim();
+    if(l==='DATA;'){inData=true;continue}
+    if(l==='ENDSEC;'){inData=false;continue}
+    if(!inData||!l)continue;
+    buf+=(buf?' ':'')+l;
+    if(!buf.includes(');'))continue;
+    const stmt=buf;buf='';
+    // handle multiple on one buf
+    const m=stmt.match(/^#(\d+)\s*=\s*([A-Z][A-Z0-9_]*)\s*\(/i);
+    if(!m)continue;
+    const id=parseInt(m[1]),type=m[2].toUpperCase();
+    entityMap.set(id,{type,raw:stmt});
+    if(!typeIndex.has(type))typeIndex.set(type,[]);
+    typeIndex.get(type).push(id);
+    const flds=gf(stmt);
+    if(flds.length>2){const n=sq(flds[2]);if(n&&n!=='$')nameIdx.set(id,n)}
+  }
+  buildQtyIdx();
+  buildPropIdx();
+  buildTypeUI();
+  selectType(getDefaultType());
+}
+
+function getDefaultType(){
+  for(const t of['IFCWALL','IFCWALLSTANDARDCASE','IFCWINDOW','IFCDOOR','IFCSLAB']){
+    if(typeIndex.has(t))return t;
+  }
+  return typeIndex.keys().next().value||'';
+}
+
+// ── Quantity Index ─────────────────────────
+function buildQtyIdx(){
+  const qv=new Map();
+  for(const[id,e]of entityMap){
+    const t=e.type;
+    if(t==='IFCQUANTITYAREA'||t==='IFCQUANTITYSURFACE'){const v=parseFloat(fv(e.raw,3));if(!isNaN(v))qv.set(id,{k:'area',v})}
+    else if(t==='IFCQUANTITYVOLUME'){const v=parseFloat(fv(e.raw,3));if(!isNaN(v))qv.set(id,{k:'volume',v})}
+    else if(t==='IFCQUANTITYLENGTH'){const v=parseFloat(fv(e.raw,3));if(!isNaN(v))qv.set(id,{k:'length',v})}
+    else if(t==='IFCQUANTITYCOUNT'){const v=parseFloat(fv(e.raw,3));if(!isNaN(v))qv.set(id,{k:'count',v})}
+  }
+  const eqm=new Map();
+  for(const[id,e]of entityMap){
+    if(e.type==='IFCELEMENTQUANTITY'){
+      const f=gf(e.raw),last=f[f.length-1];
+      eqm.set(id,[...last.matchAll(/#(\d+)/g)].map(m=>parseInt(m[1])));
+    }
+  }
+  for(const[,e]of entityMap){
+    if(e.type!=='IFCRELDEFINESBYPROPERTIES')continue;
+    const f=gf(e.raw);
+    const elems=[...(f[4]||'').matchAll(/#(\d+)/g)].map(m=>parseInt(m[1]));
+    const dm=(f[5]||'').match(/#(\d+)/);
+    if(!dm)continue;
+    const did=parseInt(dm[1]);
+    if(!eqm.has(did))continue;
+    for(const eid of elems){
+      if(!qtyIdx.has(eid))qtyIdx.set(eid,{area:null,volume:null,length:null,count:1});
+      const q=qtyIdx.get(eid);
+      for(const ref of eqm.get(did)){
+        const qr=qv.get(ref);if(!qr)continue;
+        if(qr.k==='area'&&(q.area===null||q.area<qr.v))q.area=qr.v;
+        if(qr.k==='volume'&&(q.volume===null||q.volume<qr.v))q.volume=qr.v;
+        if(qr.k==='length'&&(q.length===null||q.length<qr.v))q.length=qr.v;
+        if(qr.k==='count')q.count=qr.v;
+      }
+    }
+  }
+}
+
+// ── Property Index ─────────────────────────
+function buildPropIdx(){
+  // IfcPropertySingleValue id→{name,val}
+  const psv=new Map();
+  for(const[id,e]of entityMap){
+    if(e.type==='IFCPROPERTYSINGLEVALUE'){
+      const f=gf(e.raw);
+      const name=sq(f[0]||'');
+      let val=sq(f[2]||'');
+      // strip IFC type wrapper e.g. IFCLABEL('foo') → foo
+      val=val.replace(/^[A-Z]+\((.+)\)$/,'$1').replace(/^'|'$/g,'');
+      if(name)psv.set(id,{name,val});
+    }
+  }
+  // IfcPropertySet id→{name,pids:[]}
+  const psm=new Map();
+  for(const[id,e]of entityMap){
+    if(e.type==='IFCPROPERTYSET'){
+      const f=gf(e.raw);
+      const name=sq(f[2]||'');
+      const last=f[f.length-1];
+      const pids=[...last.matchAll(/#(\d+)/g)].map(m=>parseInt(m[1]));
+      psm.set(id,{name,pids});
+    }
+  }
+  // IfcRelDefinesByProperties
+  for(const[,e]of entityMap){
+    if(e.type!=='IFCRELDEFINESBYPROPERTIES')continue;
+    const f=gf(e.raw);
+    const elems=[...(f[4]||'').matchAll(/#(\d+)/g)].map(m=>parseInt(m[1]));
+    const dm=(f[5]||'').match(/#(\d+)/);
+    if(!dm)continue;
+    const did=parseInt(dm[1]);
+    if(!psm.has(did))continue;
+    const ps=psm.get(did);
+    const props=ps.pids.map(pid=>psv.get(pid)).filter(Boolean);
+    if(!props.length)return;
+    for(const eid of elems){
+      if(!propIdx.has(eid))propIdx.set(eid,[]);
+      propIdx.get(eid).push({psetName:ps.name,props});
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// TYPE UI
+// ═══════════════════════════════════════════
+function buildTypeUI(){
+  const tl=document.getElementById('type-list');
+  tl.innerHTML='';
+  // Sort: known types first, then rest
+  const known=Object.keys(TYPE_META);
+  const all=[...typeIndex.keys()];
+  const sorted=[...known.filter(t=>typeIndex.has(t)),...all.filter(t=>!TYPE_META[t]&&typeIndex.has(t))];
+  for(const t of sorted){
+    const ids=typeIndex.get(t)||[];
+    if(!ids.length)continue;
+    const m=TYPE_META[t]||{icon:'📋',label:t};
+    const btn=document.createElement('button');
+    btn.className='type-btn';
+    btn.id='tbtn-'+t;
+    btn.innerHTML=`<span class="ti">${m.icon}</span><span class="tc">${m.label}</span><span class="tcount">${ids.length}</span>`;
+    btn.onclick=()=>selectType(t);
+    tl.appendChild(btn);
+  }
+}
+
+function selectType(t){
+  currentType=t;
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+  const btn=document.getElementById('tbtn-'+t);
+  if(btn)btn.classList.add('active');
+  const m=TYPE_META[t]||{label:t};
+  const ids=typeIndex.get(t)||[];
+  document.getElementById('elist-title').textContent=`${m.label||t} — ${ids.length} Elemente`;
+  document.getElementById('search-box').value='';
+  renderList(ids);
+}
+
+function renderList(ids){
+  const el=document.getElementById('elem-list');
+  if(!ids||!ids.length){el.innerHTML='<div class="empty">Keine Elemente</div>';return}
+  el.innerHTML='';
+  const frag=document.createDocumentFragment();
+  for(const id of ids){
+    const name=nameIdx.get(id)||`ID #${id}`;
+    const q=qtyIdx.get(id)||{};
+    let qbadge='';
+    if(q.area!=null)qbadge=q.area.toFixed(1)+' m²';
+    else if(q.volume!=null)qbadge=q.volume.toFixed(2)+' m³';
+    else if(q.length!=null)qbadge=q.length.toFixed(1)+' m';
+    const div=document.createElement('div');
+    div.className='elem-item'+(detailId===id?' selected-detail':'');
+    div.dataset.id=id;
+    div.innerHTML=`
+      <input type="checkbox" class="elem-cb" data-id="${id}" ${selectedIds.has(id)?'checked':''} onclick="toggleSel(event,${id})"/>
+      <div class="elem-body">
+        <div class="elem-name">${escH(name)}</div>
+        <div class="elem-meta">#${id}</div>
+      </div>
+      ${qbadge?`<div class="elem-qty-badge">${qbadge}</div>`:''}`;
+    div.addEventListener('click',e=>{if(e.target.classList.contains('elem-cb'))return;showInspector(id)});
+    frag.appendChild(div);
+  }
+  el.appendChild(frag);
+  updateSelCount();
+}
+
+function filterList(){
+  const q=document.getElementById('search-box').value.toLowerCase();
+  const ids=typeIndex.get(currentType)||[];
+  const filtered=q?ids.filter(id=>(nameIdx.get(id)||'').toLowerCase().includes(q)):ids;
+  renderList(filtered);
+}
+
+function toggleSel(e,id){
+  e.stopPropagation();
+  if(e.target.checked)selectedIds.add(id);else selectedIds.delete(id);
+  updateSelCount();
+  updateCostPanel();
+}
+
+function selAll(v){
+  const ids=typeIndex.get(currentType)||[];
+  ids.forEach(id=>v?selectedIds.add(id):selectedIds.delete(id));
+  filterList();
+  updateCostPanel();
+}
+
+function updateSelCount(){
+  const el=document.getElementById('sel-count');
+  el.innerHTML=`<strong>${selectedIds.size}</strong> ausgewählt`;
+}
+
+// ═══════════════════════════════════════════
+// INSPECTOR
+// ═══════════════════════════════════════════
+function showInspector(id){
+  detailId=id;
+  // highlight
+  document.querySelectorAll('.elem-item').forEach(el=>{
+    el.classList.toggle('selected-detail',parseInt(el.dataset.id)===id);
+  });
+  switchRTab('insp');
+  const name=nameIdx.get(id)||`ID #${id}`;
+  const psets=propIdx.get(id)||[];
+  const q=qtyIdx.get(id)||{};
+  let html=`<div class="insp-name">${escH(name)}</div><div class="insp-id">IFC-ID: #${id} · Typ: ${(entityMap.get(id)||{}).type||'?'}</div>`;
+
+  // Quantities
+  const qrows=[];
+  if(q.area!=null)qrows.push(`<div class="prop-row"><span class="prop-key">Fläche</span><span class="prop-val">${q.area.toFixed(3)} m²</span></div>`);
+  if(q.volume!=null)qrows.push(`<div class="prop-row"><span class="prop-key">Volumen</span><span class="prop-val">${q.volume.toFixed(4)} m³</span></div>`);
+  if(q.length!=null)qrows.push(`<div class="prop-row"><span class="prop-key">Länge</span><span class="prop-val">${q.length.toFixed(3)} m</span></div>`);
+  if(qrows.length){html+=`<div class="pset-block"><div class="pset-title">Mengen</div>${qrows.join('')}</div>`}
+
+  // Property sets
+  for(const ps of psets){
+    const rows=ps.props.map(p=>`<div class="prop-row"><span class="prop-key">${escH(p.name)}</span><span class="prop-val">${escH(p.val)}</span></div>`).join('');
+    html+=`<div class="pset-block"><div class="pset-title">${escH(ps.psetName)}</div>${rows}</div>`;
+  }
+  if(!psets.length&&!qrows.length)html+=`<div style="color:var(--m1);font-size:12px;margin-top:12px">Keine PropertySets gefunden.</div>`;
+
+  document.getElementById('rp-insp').innerHTML=html;
+}
+
+// ═══════════════════════════════════════════
+// COST PANEL
+// ═══════════════════════════════════════════
+function updateCostPanel(){
+  const el=document.getElementById('cost-sel-list');
+  if(!selectedIds.size){el.innerHTML='<div class="csl-item" style="color:var(--m1)">Keine Auswahl</div>';document.getElementById('cost-preview').style.display='none';return}
+  el.innerHTML=[...selectedIds].map(id=>`
+    <div class="csl-item">
+      <span class="csl-name">${escH(nameIdx.get(id)||'#'+id)}</span>
+      <span class="csl-id">#${id}</span>
+    </div>`).join('');
+  document.getElementById('cost-preview').style.display='none';
+}
+
+function addToCalc(){
+  if(!selectedIds.size){alert('Bitte zuerst Elemente auswählen.');return}
+  switchRTab('cost');
+  updateCostPanel();
+}
+
+function previewCost(){
+  const costPer=parseFloat(document.getElementById('cost-val').value)||0;
+  const qtyBasis=document.getElementById('cost-qty').value;
+  let total=0;
+  for(const id of selectedIds){
+    const q=qtyIdx.get(id)||{area:null,volume:null,length:null,count:1};
+    let qty=getQty(q,qtyBasis);
+    total+=costPer*qty;
+  }
+  const el=document.getElementById('cost-preview');
+  el.style.display='block';
+  document.getElementById('cpv-total').textContent=total.toLocaleString('de-DE',{minimumFractionDigits:2})+' €';
+  document.getElementById('cpv-sub').textContent=`${selectedIds.size} Elemente × ${costPer.toLocaleString('de-DE',{minimumFractionDigits:2})} € / ${QTY_LABEL[qtyBasis]}`;
+}
+
+function getQty(q,basis){
+  if(basis==='stueck')return q.count||1;
+  if(basis==='area')return q.area!=null?q.area:1;
+  if(basis==='volume')return q.volume!=null?q.volume:1;
+  if(basis==='length')return q.length!=null?q.length:1;
+  return 1;
+}
+
+// ═══════════════════════════════════════════
+// CALCULATE & BUILD IFC
+// ═══════════════════════════════════════════
+function commitAndDownload(){
+  if(!selectedIds.size&&!resultRows.length){alert('Keine Elemente ausgewählt.');return}
+  const costPer=parseFloat(document.getElementById('cost-val').value)||0;
+  const qtyBasis=document.getElementById('cost-qty').value;
+  const psetName=document.getElementById('cost-pset').value||'Pset_Kosten';
+
+  resultRows=[];
+  for(const id of selectedIds){
+    const q=qtyIdx.get(id)||{area:null,volume:null,length:null,count:1};
+    const qty=getQty(q,qtyBasis);
+    const lineCost=costPer*qty;
+    resultRows.push({id,type:currentType,name:nameIdx.get(id)||`#${id}`,qty,unit:QTY_LABEL[qtyBasis],unitCost:costPer,lineCost,psetName});
+  }
+
+  buildModifiedIFC(psetName);
+  renderResults();
+  showPage('results');
+  downloadIFC();
+}
+
+function buildModifiedIFC(psetName){
+  let nextId=0;
+  for(const[id]of entityMap)if(id>nextId)nextId=id;
+  nextId++;
+  let ownerRef='$';
+  for(const[id,e]of entityMap){if(e.type==='IFCOWNERHISTORY'){ownerRef=`#${id}`;break}}
+  const lines=['\n/* === IFC Kostenrechner === */'];
+  for(const r of resultRows){
+    const g1=g22(),g2=g22();
+    const p1=nextId++;lines.push(`#${p1}= IFCPROPERTYSINGLEVALUE('Kosten',$,IFCMONETARYMEASURE(${r.lineCost.toFixed(2)}),$);`);
+    const p2=nextId++;lines.push(`#${p2}= IFCPROPERTYSINGLEVALUE('Einheitspreis',$,IFCMONETARYMEASURE(${r.unitCost.toFixed(2)}),$);`);
+    const p3=nextId++;lines.push(`#${p3}= IFCPROPERTYSINGLEVALUE('Menge',$,IFCREAL(${r.qty}),$);`);
+    const p4=nextId++;lines.push(`#${p4}= IFCPROPERTYSINGLEVALUE('Mengeneinheit',$,IFCLABEL('${r.unit}'),$);`);
+    const p5=nextId++;lines.push(`#${p5}= IFCPROPERTYSINGLEVALUE('Waehrung',$,IFCLABEL('EUR'),$);`);
+    const ps=nextId++;lines.push(`#${ps}= IFCPROPERTYSET('${g1}',${ownerRef},'${psetName}','Kostenrechner',(#${p1},#${p2},#${p3},#${p4},#${p5}));`);
+    const rl=nextId++;lines.push(`#${rl}= IFCRELDEFINESBYPROPERTIES('${g2}',${ownerRef},'Kostenzuweisung','',(#${r.id}),#${ps});`);
+  }
+  lines.push('/* ======================== */\n');
+  const en=ifcText.lastIndexOf('ENDSEC;');
+  modifiedIFC=ifcText.substring(0,en)+lines.join('\n')+ifcText.substring(en);
+}
+
+function downloadIFC(){
+  if(!modifiedIFC)return;
+  const blob=new Blob([modifiedIFC],{type:'application/x-step'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=ifcFile.replace(/\.ifc$/i,'')+'_mit_kosten.ifc';
+  a.click();URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════════════
+function renderResults(){
+  const total=resultRows.reduce((s,r)=>s+r.lineCost,0);
+  const types=new Set(resultRows.map(r=>r.type));
+  document.getElementById('stats-row').innerHTML=`
+    <div class="stat"><div class="sv c-b">${resultRows.length}</div><div class="sl">Elemente</div></div>
+    <div class="stat"><div class="sv c-a">${types.size}</div><div class="sl">Typen</div></div>
+    <div class="stat"><div class="sv c-g">${total.toLocaleString('de-DE',{minimumFractionDigits:2})} €</div><div class="sl">Gesamtkosten</div></div>
+    <div class="stat"><div class="sv c-c">${resultRows.length}</div><div class="sl">PropertySets</div></div>`;
+  const tb=document.getElementById('res-tbody');
+  tb.innerHTML=resultRows.map((r,i)=>`
+    <tr>
+      <td style="color:var(--m1)">${i+1}</td>
+      <td><span class="chip ch-b">${escH(r.type)}</span></td>
+      <td style="font-weight:500">${escH(r.name)}</td>
+      <td style="color:var(--m1);font-family:monospace">#${r.id}</td>
+      <td style="color:var(--cyan)">${typeof r.qty==='number'?r.qty.toFixed(2):r.qty}</td>
+      <td style="color:var(--m1)">${r.unit}</td>
+      <td style="color:var(--m2)">${r.unitCost.toLocaleString('de-DE',{minimumFractionDigits:2})} €</td>
+      <td class="td-cost">${r.lineCost.toLocaleString('de-DE',{minimumFractionDigits:2})} €</td>
+    </tr>`).join('');
+  document.getElementById('res-empty').style.display=resultRows.length?'none':'block';
+}
+
+// ═══════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('tab'+p[0]).classList.add('active');
+}
+function switchRTab(t){
+  document.getElementById('rt-insp').classList.toggle('active',t==='insp');
+  document.getElementById('rt-cost').classList.toggle('active',t==='cost');
+  document.getElementById('rp-insp').classList.toggle('hidden',t!=='insp');
+  document.getElementById('rp-cost').classList.toggle('hidden',t!=='cost');
+}
+function resetAll(){
+  ifcText='';ifcFile='';entityMap.clear();typeIndex.clear();nameIdx.clear();
+  qtyIdx.clear();propIdx.clear();selectedIds.clear();resultRows=[];modifiedIFC='';
+  document.getElementById('file-in').value='';
+  document.getElementById('file-info').style.display='none';
+  document.getElementById('type-list').innerHTML='';
+  document.getElementById('elem-list').innerHTML='';
+  document.getElementById('rp-insp').innerHTML='<div class="insp-empty">Klicke auf ein Element<br>um seine Eigenschaften zu sehen.</div>';
+  showPage('upload');
+}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+const C62='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+function g22(){let s='';for(let i=0;i<22;i++)s+=C62[Math.random()*C62.length|0];return s}
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+</script>
+</body>
+</html>
